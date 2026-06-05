@@ -79,6 +79,50 @@
             width: 100%;
         }
 
+        /* Weather Widget */
+        .weather-widget {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1.25rem;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #2c2c2c;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .weather-widget:hover {
+            background-color: #efefef;
+            transform: translateY(-2px);
+        }
+
+        .weather-emoji {
+            font-size: 1.4rem;
+        }
+
+        .weather-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .weather-temp {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .weather-condition {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: capitalize;
+        }
+
+        .weather-loading {
+            opacity: 0.5;
+        }
+
         /* Hero Section */
         .hero {
             min-height: 100vh;
@@ -307,8 +351,24 @@
                 padding: 1.5rem;
             }
 
+            nav > div {
+                flex-direction: column;
+                gap: 1.5rem;
+                width: 100%;
+            }
+
             nav ul {
                 gap: 1.5rem;
+                flex-direction: column;
+            }
+
+            .weather-widget {
+                font-size: 0.85rem;
+                padding: 0.6rem 1rem;
+            }
+
+            .weather-emoji {
+                font-size: 1.2rem;
             }
 
             .hero-content h1 {
@@ -341,11 +401,20 @@
     <!-- Navigation -->
     <nav>
         <a href="index.html" class="logo">Wendy Katharine Klare</a>
-        <ul>
-            <li><a href="#work">Work</a></li>
-            <li><a href="pages/about.html">About</a></li>
-            <li><a href="pages/contact.html">Contact</a></li>
-        </ul>
+        <div style="display: flex; align-items: center; gap: 2.5rem;">
+            <div class="weather-widget" id="weatherWidget">
+                <span class="weather-emoji">🌤️</span>
+                <div class="weather-info">
+                    <span class="weather-temp">--°F</span>
+                    <span class="weather-condition">Loading...</span>
+                </div>
+            </div>
+            <ul>
+                <li><a href="#work">Work</a></li>
+                <li><a href="pages/about.html">About</a></li>
+                <li><a href="pages/contact.html">Contact</a></li>
+            </ul>
+        </div>
     </nav>
 
     <!-- Hero Section -->
@@ -415,5 +484,109 @@
     <footer>
         <p>&copy; 2024 Wendy Katharine Klare. All rights reserved.</p>
     </footer>
+
+    <script>
+        // Weather Widget Functionality
+        const weatherWidget = document.getElementById('weatherWidget');
+
+        // Map weather codes to emojis and conditions
+        const weatherMap = {
+            0: { emoji: '☀️', condition: 'Clear' },
+            1: { emoji: '🌤️', condition: 'Mostly Clear' },
+            2: { emoji: '⛅', condition: 'Partly Cloudy' },
+            3: { emoji: '☁️', condition: 'Cloudy' },
+            45: { emoji: '🌫️', condition: 'Foggy' },
+            48: { emoji: '🌫️', condition: 'Foggy' },
+            51: { emoji: '🌧️', condition: 'Light Drizzle' },
+            53: { emoji: '🌧️', condition: 'Drizzle' },
+            55: { emoji: '🌧️', condition: 'Heavy Drizzle' },
+            61: { emoji: '🌧️', condition: 'Light Rain' },
+            63: { emoji: '🌧️', condition: 'Rain' },
+            65: { emoji: '⛈️', condition: 'Heavy Rain' },
+            71: { emoji: '❄️', condition: 'Light Snow' },
+            73: { emoji: '❄️', condition: 'Snow' },
+            75: { emoji: '❄️', condition: 'Heavy Snow' },
+            77: { emoji: '❄️', condition: 'Snow Grains' },
+            80: { emoji: '🌧️', condition: 'Light Showers' },
+            81: { emoji: '🌧️', condition: 'Showers' },
+            82: { emoji: '⛈️', condition: 'Heavy Showers' },
+            85: { emoji: '❄️', condition: 'Light Snow Showers' },
+            86: { emoji: '❄️', condition: 'Snow Showers' },
+            95: { emoji: '⛈️', condition: 'Thunderstorm' },
+            96: { emoji: '⛈️', condition: 'Thunderstorm with Hail' },
+            99: { emoji: '⛈️', condition: 'Thunderstorm with Hail' }
+        };
+
+        function getWeatherEmoji(code) {
+            return weatherMap[code] || { emoji: '🌤️', condition: 'Unknown' };
+        }
+
+        function celsiusToFahrenheit(celsius) {
+            return Math.round((celsius * 9/5) + 32);
+        }
+
+        function updateWeatherWidget(latitude, longitude) {
+            // Fetch weather data from Open-Mateo API
+            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=weather_code,temperature_2m&temperature_unit=celsius`)
+                .then(response => response.json())
+                .then(data => {
+                    const current = data.current;
+                    const weatherCode = current.weather_code;
+                    const tempCelsius = current.temperature_2m;
+                    const tempFahrenheit = celsiusToFahrenheit(tempCelsius);
+                    
+                    const weatherInfo = getWeatherEmoji(weatherCode);
+                    
+                    // Update widget
+                    weatherWidget.innerHTML = `
+                        <span class="weather-emoji">${weatherInfo.emoji}</span>
+                        <div class="weather-info">
+                            <span class="weather-temp">${tempFahrenheit}°F</span>
+                            <span class="weather-condition">${weatherInfo.condition}</span>
+                        </div>
+                    `;
+                    weatherWidget.style.cursor = 'default';
+                })
+                .catch(error => {
+                    console.error('Weather fetch error:', error);
+                    weatherWidget.innerHTML = `
+                        <span class="weather-emoji">🌐</span>
+                        <div class="weather-info">
+                            <span class="weather-temp">N/A</span>
+                            <span class="weather-condition">Unable to load</span>
+                        </div>
+                    `;
+                });
+        }
+
+        // Get user's location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    const { latitude, longitude } = position.coords;
+                    updateWeatherWidget(latitude, longitude);
+                },
+                error => {
+                    console.error('Geolocation error:', error);
+                    // Fallback to San Francisco if location access denied
+                    weatherWidget.innerHTML = `
+                        <span class="weather-emoji">📍</span>
+                        <div class="weather-info">
+                            <span class="weather-temp">--°F</span>
+                            <span class="weather-condition">Location needed</span>
+                        </div>
+                    `;
+                }
+            );
+        } else {
+            weatherWidget.innerHTML = `
+                <span class="weather-emoji">⚠️</span>
+                <div class="weather-info">
+                    <span class="weather-temp">--°F</span>
+                    <span class="weather-condition">Unsupported</span>
+                </div>
+            `;
+        }
+    </script>
 </body>
 </html>
